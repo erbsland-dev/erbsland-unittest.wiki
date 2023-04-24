@@ -1,5 +1,3 @@
-# Quick Start
-
 Writing unit tests with *Erbsland UnitTest* is quick and easy. This page explains all you need to know in short.
 
 ## Project Structure
