@@ -1,5 +1,3 @@
-# Goals
-
 - Dependency-Free
 - User-Friendly
 - Minimalistic
