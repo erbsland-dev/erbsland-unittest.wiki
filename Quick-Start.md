@@ -1,18 +1,24 @@
-Writing unit tests with *Erbsland UnitTest* is quick and easy. This page explains all you need to know in short.
+Writing unit tests with *Erbsland UnitTest* is quick and easy. This page contains a quick tutorial and a summary of the most important topics you need to know.
+
+# Example Unit Test
+
+If you like to learn from an example, have a look a this repository:
+
+<https://github.com/erbsland-dev/erbsland-unittest-example>
 
 # Project Structure
 
 *Erbsland UnitTest* is intended to be utilized as a GIT submodule within a larger project. To ensure seamless integration and easy usage, we recommend the following project structure for a project called `Example`:
 
 ```
-ExampleUnitTest
+erbsland-unittest-example
     ├── <libraries>         # All dependent libraries for the `Example` project (e.g., as submodules)
     ├── erbsland-unittest   # The Erbsland UnitTest library as a submodule
-    ├── Example             # The "Example" project to be tested by the unit test
+    ├── example-lib         # The "Example" project to be tested by the unit test
     │   ├── src (...)
     │   ├── data
     │   └── CMakeLists.txt
-    ├── UnitTest            # The actual unit test, containing one or more unit test binaries
+    ├── unittest            # The actual unit test, containing one or more unit test binaries
     │   ├── src             # The source files for the unit tests
     │   │   ├── main.cpp           # The main file for the executable
     │   │   ├── BarTest.hpp        # The first test class (Note: this is a header file!)
@@ -24,17 +30,38 @@ ExampleUnitTest
 
 By following this structure, you can ensure that your project is well-organized and easy to navigate. It also makes it simple to manage your unit tests, ensuring efficient and thorough testing of your libraries and applications.
 
+## Create the Project Structure
+
+```bash
+cd ~
+mkdir erbsland-unittest-example
+cd erbsland-unittest-example
+git init
+git submodule add https://github.com/erbsland-dev/erbsland-unittest.git erbsland-unittest
+git submodule init erbsland-unittest
+```
+
+Next, import the application or library and all dependencies as submodules to this project:
+
+```
+git submodule add https://github.com/erbsland-dev/erbsland-unittest.git erbsland-unittest
+
+
 ## Configuring the Root Project CMake File
 
 To set up the root project CMake file, use the following template:
 
+```bash
+cd unitest
+nano CMakeLists.txt
+```
+
 ```CMake
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.25)
 project(ExampleUnitTest)
-# ... add libraries ...
 add_subdirectory(erbsland-unittest)
-add_subdirectory(Example)  # Include this line if it's applicable for the tests
-add_subdirectory(UnitTest)
+add_subdirectory(example-lib)
+add_subdirectory(unittest)
 ```
 
 This configuration ensures that the project properly includes all necessary subdirectories for building and testing the `Example` project.
