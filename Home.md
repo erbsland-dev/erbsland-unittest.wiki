@@ -9,6 +9,12 @@ Welcome to *Erbsland UnitTest*, a standalone unit testing system designed for te
 - [Quick Start](https://github.com/erbsland-dev/erbsland-unittest/wiki/Quick%20Start)
 - [Documentation](https://github.com/erbsland-dev/erbsland-unittest/wiki/Documentation)
 
+## Example Project
+
+There is an example project that demonstrates all basic features and the recommended structure how to use this unit testing system.
+
+<https://github.com/erbsland-dev/erbsland-unittest-example>
+
 ## Bugreports and Feature Requests
 
 Please use the GitHub issue tracker to report bugs or request features:

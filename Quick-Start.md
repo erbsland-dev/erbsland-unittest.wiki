@@ -1,28 +1,38 @@
 Writing unit tests with *Erbsland UnitTest* is quick and easy. This page contains a quick tutorial and a summary of the most important topics you need to know.
 
-# Example Unit Test
+# Preface
 
-If you like to learn from an example, have a look a this repository:
+## Full Unit Test Example
+
+If you prefer learning through examples, take a look at the following repository:
 
 <https://github.com/erbsland-dev/erbsland-unittest-example>
 
-# Project Structure
+## Command Line Examples
 
-*Erbsland UnitTest* is intended to be utilized as a GIT submodule within a larger project. To ensure seamless integration and easy usage, we recommend the following project structure for a project called `Example`:
+Throughout the guide, you will find command line examples demonstrating how to use the `git` command to add submodules to the project, create directories with `mkdir`, and create or edit files with the text editor `nano`. These examples are provided for illustration purposes and are not meant to imply that you must work exclusively in the command line to set up your project. We have found that most software developers can easily understand and follow these examples.
+
+## Formatting in Code Examples
+
+To keep this guide short and easy to read, most comments and empty lines were removed from the code listings. This does not mean you should do the same for real world projects. Please follow the usual coding guidelines when formatting the code for unit tests and build files.
+
+# Recommended Project Structure
+
+*Erbsland UnitTest* is intended to be utilized as a GIT submodule within a larger project. To ensure seamless integration and easy usage, we recommend the following project structure for a project called `erbsland-unittest-example`:
 
 ```
 erbsland-unittest-example
-    ├── <libraries>         # All dependent libraries for the `Example` project (e.g., as submodules)
-    ├── erbsland-unittest   # The Erbsland UnitTest library as a submodule
-    ├── example-lib         # The "Example" project to be tested by the unit test
+    ├── <libraries>         # All dependent libraries for the `Example` project (submodules)
+    ├── erbsland-unittest   # The Erbsland UnitTest library added as a submodule
+    ├── example-lib         # The "Example" project to be tested by the unit test (added as submodule as well)
     │   ├── src (...)
-    │   ├── data
     │   └── CMakeLists.txt
     ├── unittest            # The actual unit test, containing one or more unit test binaries
     │   ├── src             # The source files for the unit tests
     │   │   ├── main.cpp           # The main file for the executable
-    │   │   ├── BarTest.hpp        # The first test class (Note: this is a header file!)
-    │   │   └── FooTest.hpp        # The second test class, with one class/file for each functionality
+    │   │   ├── BasicTest.hpp      # Each set of tests has to be in a file ending in ...Test.hpp    
+    │   │   ├── ContextTest.hpp    # Each set contains a class with the same name of the file.
+    │   │   └── LongTest.hpp    
     │   ├── data            # Data for unit tests
     │   └── CMakeLists.txt
     └── CMakeLists.txt      # The root project CMake file
@@ -43,314 +53,309 @@ git submodule init erbsland-unittest
 
 Next, import the application or library and all dependencies as submodules to this project:
 
+```bash
+git submodule add https://github.com/erbsland-dev/erbsland-unittest-example-lib.git example-lib
+git submodule init example-lib
 ```
-git submodule add https://github.com/erbsland-dev/erbsland-unittest.git erbsland-unittest
-
 
 ## Configuring the Root Project CMake File
 
 To set up the root project CMake file, use the following template:
 
 ```bash
-cd unitest
 nano CMakeLists.txt
 ```
 
 ```CMake
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.20)
 project(ExampleUnitTest)
 add_subdirectory(erbsland-unittest)
 add_subdirectory(example-lib)
 add_subdirectory(unittest)
 ```
 
-This configuration ensures that the project properly includes all necessary subdirectories for building and testing the `Example` project.
+This configuration ensures that the project properly includes all necessary subdirectories for building and testing the `erbsland-unittest-example` project.
 
-## Setting Up the UnitTest CMake File
+## Setting Up the Unit Test CMake File
 
 For a simple unit test with one executable, as illustrated in the example project structure, you'll need a CMake file like the one shown below:
 
+```bash
+mkdir unittest
+cd unitest
+nano CMakeLists.txt
+```
+
 ```CMake
 cmake_minimum_required(VERSION 3.20)
-project(UnitTestProject)
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-add_executable(UnitTest)
-add_subdirectory(src)
-erbsland_unittest(TARGET UnitTest)
+project(unittest)
+add_executable(unittest
+        src/main.cpp)
+target_compile_features(unittest PRIVATE cxx_std_17)
+target_link_libraries(unittest PRIVATE erbsland-unittest-example-lib)
+target_include_directories(unittest PRIVATE ../example-lib/src)
+erbsland_unittest(TARGET unittest)
 ```
 
-This configuration sets up the UnitTest project with C++17 as the standard and requires it for compilation. It also adds the `src` subdirectory and incorporates the Erbsland UnitTest system.
+This configuration sets up the `unittest` project with C++17 as the standard. It also adds the `src` subdirectory and incorporates the *Erbsland UnitTest* system.
 
-Next, create a CMake file within the `src` subdirectory, using the following template:
+The last function call `erbsland_unittest(TARGET unittest)` does most of the work for you. It configures your executable to link the unit test library and adds the correct include path. Also, it creates an additional target `unittestMetaGen` that generates all the required additional code, so you don't have to do it.
 
-```CMake
-target_sources(UnitTest PRIVATE
-    main.cpp
-    BarTest.hpp
-    FooTest.hpp)
+# Writing the Tests
+
+## Creating the `main.cpp` File
+
+The `main.cpp` file serves as the entry point for your unit tests. To create and set it up, follow the example below:
+
+```bash
+mkdir src
+nano main.cpp
 ```
-
-This configuration specifies the source files for the unit test, ensuring that the test classes are properly included and executed.
-
-# Crafting the `main.cpp` File
-
-The `main.cpp` file serves as the entry point for your unit tests. To set it up, follow the example below:
 
 ```c++
 #include <erbsland/unittest/UnitTest.hpp>
 ERBSLAND_UNITTEST_MAIN();
 ```
 
-By using the `ERBSLAND_UNITTEST_MAIN();` macro, you can quickly and easily create the main function for your unit test executable.
+By using the `ERBSLAND_UNITTEST_MAIN();` macro, you can efficiently create the main function for your unit test executable.
 
-# Utilizing the Test API
+The `main.cpp` file is purposefully added manually to the project. Automatically generating it can cause issues with build environments, as they often determine the compiler language based on the project files. Our unit testing system allows test classes to be declared in header files without the need for additional implementation files. Having the `main.cpp` file in place helps prevent many potential problems.
 
-Working with the Erbsland UnitTest API is straightforward. For each set of tests, create a `<name>Test.hpp` file and declare a `<name>Test` class in the header file. This class should inherit from `erbsland::UnitTest`.
+# Creating Your First Unit Test
 
-At a minimum, your `<name>Test` class should contain one or more public methods that begin with the word `test`.
+To create unit tests using this system, follow these essential guidelines:
 
-Below is an example of a `BarTest.hpp` file:
+- **Each set of tests must be in a `.hpp` file or a combination of `.hpp` and `.cpp` files with a name ending in `Test`.**
+- **The file must contain a `class` that shares the _same_ name as the file.**
+- **Tests should be _public_ methods within that class, with names beginning with lowercase `test`.**
+
+Now, let's create your first unit test. In most cases, using a single header file for all tests is more efficient, as the unit test system will automatically generate any missing implementation.
+
+Begin by creating a test suite called `Basic`. Name the file `BasicTest.hpp` and assign the same name `BasicTest` to the class inside the file:
+
+```bash
+nano BasicTest.hpp
+```
 
 ```c++
 #pragma once
-#include <example/Bar.hpp>
+
 #include <erbsland/unittest/UnitTest.hpp>
+#include <ExampleLib.hpp>
+using erbsland::ExampleLib;
 
-class BarTest : public erbsland::UnitTest {
+class BasicTest : public el::UnitTest {
 public:
-    void testBar() {
-        Bar bar;
-        REQUIRE(bar.isOk());
-        REQUIRE_FALSE(bar.value() == 7);
+    void testMagic() {
+        auto exampleLib = ExampleLib{};
+        REQUIRE(exampleLib.getMagicWord() == "Magic");
     }
-};
+}
 ```
 
-With this setup, the built-in metadata compiler will take care of the rest.
+Next add this file to the `CMakeLists.txt` file:
 
-## Naming Requirements
-
-To ensure consistency and compatibility, adhere to the following naming requirements:
-
-- Test cases should be placed in header files with names ending in `...Test.hpp`.
-- The header file should contain a `class` with the exact same name as the file. For example, a file named `FooTest.hpp` should include a class definition `class FooTest : public erbsland::UnitTest { ... };`.
-- The class does not need a constructor, but it should contain public methods in the form `void test<name>() { ... }`. It's important that the method names start with the lowercase `test`. All methods that begin with `test` are automatically called in the order they are defined. You can declare any number of additional methods that do not start with `test`.
-
-## Test Macros
-
-Erbsland UnitTest supports the following test macros:
-
-- `REQUIRE(expression)`: Tests if the given expression is true.
-- `REQUIRE_FALSE(expression)`: Tests if the given expression is false.
-- `REQUIRE_THROWS(expression)`: Tests if the given expression throws an exception. Fails if it does not.
-- `REQUIRE_THROWS_AS(<exception class>, expression)`: Tests if the given expression throws an exception of the specified type or derived type `<exception class>`. Fails if it does not.
-- `REQUIRE_NOTHROW(expression)`: Tests if the given expression does *not* throw an exception. Fails if it does.
-
-For all `REQUIRE_...` macros listed above, there is a corresponding `CHECK_...` version. These check versions only display a message in the output, but the test will not fail.
-
-- `CHECK`
-- `CHECK_FALSE`
-- `CHECK_THROWS`
-- `CHECK_THROWS_AS`
-- `CHECK_NOTHROW`
-
-## Running Code Before and After Each Test
-
-To execute code before and after each test function, you can override the classic `setUp()` and `tearDown()` methods:
-
-```c++
-class ExampleTest : public erbsland::UnitTest {
-public:
-    void setUp() override {
-        // ...
-    }
-    void tearDown() override {
-        // ...
-    }
-    // ...
-};
+```bash
+cd ..
+nano CMakeLists.txt
 ```
 
-## Providing Custom Error Details
-
-To gain more insight into the data used when a test fails, you can provide additional custom error details. The example below demonstrates the use of member variables for all tests. If a test fails, the contents of these member variables are used for additional output. Ensure that you catch any exceptions as shown in the example; otherwise, the unit test may terminate without providing useful output.
-
-```c++
-class CharRangeTest : public erbsland::UnitTest {
-public:
-    CharRange cr;
-    CharRange cr2;
-
-    auto additionalErrorMessages() noexcept -> std::string override {
-        try {
-            std::stringstream ss;
-            ss << "Range 1: from 0x" << std::hex
-                << std::setw(4) << std::setfill('0')
-                << cr.from().value() << " to 0x"
-                << std::setw(4) << std::setfill('0')
-                << cr.to().value() << "\n";
-            ss << "Range 2: from 0x" << std::hex
-                << std::setw(4) << std::setfill('0')
-                << cr2.from().value() << " to 0x"
-                << std::setw(4) << std::setfill('0')
-                << cr2.to().value() << "\n";
-            return ss.str();
-        } catch (...) {
-            return "Unexpected exception when building char range diagnose text.";
-        }
-    }
-
-    void testRange() {
-        cr = CharRange();
-        cr2 = CharRange();
-        REQUIRE(cr.isEmpty());
-        REQUIRE(cr.from().value() == 0xffffffu);
-        REQUIRE(cr.to().value() == 0xffffffu);
-        // ...
-    }
-};
+```CMake
+cmake_minimum_required(VERSION 3.20)
+project(unittest)
+add_executable(unittest
+        src/BasicTest.hpp    # <--- added the file
+        src/main.cpp)
+target_compile_features(unittest PRIVATE cxx_std_17)
+target_link_libraries(unittest PRIVATE erbsland-unittest-example-lib)
+target_include_directories(unittest PRIVATE ../example-lib/src)
+erbsland_unittest(TARGET unittest)
 ```
 
-By implementing the `additionalErrorMessages()` method, you can include custom error details in your test output, which can be useful for diagnosing issues when a test fails.
+# Create the Build Environment and Compile the Test
 
-## Adding Context to Sub-Calls
+In order to compile the test, you need to create the build files using CMake first:
 
-For complex tests, you can split them into nested functions to improve organization and readability. To obtain more detailed information about the calling tree, wrap the sub-function call with the `WITH_CONTEXT(...)` macro.
-
-```c++
-class SaturationMathCastTest : public erbsland::UnitTest {
-public:
-    template<typename TargetValue, typename SourceValue>
-    void checkUnchanged(SourceValue value) {
-        auto result = saturatingCast<TargetValue, SourceValue>(value);
-        REQUIRE(result == value);
-        auto testResult = willSaturatingCastOverflow<TargetValue, SourceValue>(value);
-        REQUIRE(testResult == false);
-    }
-
-    void testUnchangedCasts() {
-        WITH_CONTEXT(checkUnchanged<uint8_t,  uint8_t >(0));
-        WITH_CONTEXT(checkUnchanged<uint8_t,  uint16_t>(0));
-        WITH_CONTEXT(checkUnchanged<uint8_t,  uint32_t>(0));
-        WITH_CONTEXT(checkUnchanged<uint8_t,  uint64_t>(0));
-        WITH_CONTEXT(checkUnchanged<uint16_t, uint8_t >(0));
-        WITH_CONTEXT(checkUnchanged<uint16_t, uint16_t>(0));
-        WITH_CONTEXT(checkUnchanged<uint16_t, uint32_t>(0));
-        WITH_CONTEXT(checkUnchanged<uint16_t, uint64_t>(0));
-    }
-};
+```bash
+cd ~
+mkdir cmake-build
+cd cmake-build
+cmake ~/erbsland-unittest-example
 ```
 
-If a test within the `checkUnchanged` function fails, the output will also include the line number of the function call, making it easier to identify the source of the failure.
+If everything is ok, you will get an output like this:
 
-## Adding Meta Information to Test Functions and Classes
-
-### Add Tags with `TAGS(...)`
-
-You can use the `TAGS(...)` macro to add any number of tags to test classes or functions. These tags can help you include or exclude specific groups of test classes or functions when running tests.
-
-```c++
-TAGS(HeavyCPU)
-class ExampleTest : public el::UnitTest {
-public:
-    // 
-    TAGS(LongRun ExtensiveTest)
-    void testEveryCombination() {
-        // ...
-    }
-};
+```none
+-- The C compiler identification is (...)
+-- The CXX compiler identification is (...)
+-- Detecting C compiler ABI info
+(...)
+-- Found Python3: (...) (found suitable version "3.11.2", minimum required is "3.11") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: ~/erbsland-unittest-example
 ```
 
-The usage of tags is flexible and depends on your preferences.
+Next, compile the unit test:
 
-### Add Targets with `TESTED_TARGETS(...)`
-
-The `TESTED_TARGETS(...)` macro allows you to add information about which targets a given test class or test function is testing. You can use these targets to include or exclude a group of test classes or functions from the test.
-
-```c++
-TESTED_TARGETS(Nanoseconds Microseconds Milliseconds Seconds Minutes Hours Days Weeks Amount)
-class TimeAmountsTest : public el::UnitTest {
-public:
-    // ...
-    TESTED_TARGETS(Nanoseconds)
-    void testNanoseconds() {
-        // ...
-    }
-};
+```bash
+make
 ```
 
-You can specify any number of identifiers, separated by whitespace. Although the identifiers don't need to be related to the tested code, it's recommended to use the names of tested classes and/or functions. You are free to use identifiers in any way you like to group targets.
-
-### Skip Tests by Default with `SKIP_BY_DEFAULT()`
-
-Using the `SKIP_BY_DEFAULT()` macro, you can mark test classes or functions that should not be executed by default. Classes and functions marked with this macro will only be executed if they are explicitly included using a command-line argument when starting the unit test.
-
-```c++
-SKIP_BY_DEFAULT()
-class ExampleTest : public el::UnitTest {
-public:
-    // 
-    SKIP_BY_DEFAULT()
-    void testEveryCombination() {
-        // ...
-    }
-};
+```none
+(...)
+[100%] Linking CXX executable unittest
+[100%] Built target unittest
 ```
 
-### Combine `TAGS(...)`, `TESTED_TARGETS(...)` and `SKIP_BY_DEFAULT()`
+# Run the Test
 
-You can combine `TAGS`, `TESTED_TARGETS`, and `SKIP_BY_DEFAULT` for every class and test function by separating them with whitespace:
+Now you can run the test. It is placed in the subdirectory `unittest` of your build environment:
 
-```c++
-TAGS(MyTag)
-TESTED_TARGETS(Example)
-SKIP_BY_DEFAULT()
-class ExampleTest : public el::UnitTest {
-public:
-    //
-    TAGS(MyTag) TESTED_TARGETS(Example) SKIP_BY_DEFAULT()
-    void testEveryCombination() {
-        // ...
-    }
-};
+```bash
+./unittest/unittest 
 ```
 
-This flexibility allows you to define meta information for each test class and function, making it easier to manage and filter tests based on your requirements.
+If you followed along and just created a unit test with a single test function, you will get this output:
 
-## Writing Output to the Console
 
-When investigating a problem, you may find it helpful to have additional output displayed on the console. Use the `consoleWriteLine()` method to write text to the console from within any test.
+```none
+===[ Running 1 test suites with 1 tests ]===
+Start Time: Tue Apr 25 10:41:23 2023
+Filter: no filter set
+Suite: Basic OK!      
+  Test: Magic OK!      
+Total Test Duration: 8.63e-05 seconds
+===[ SUCCESS | Successfully run all tests without errors. ]===
+```
 
-## Obtain the Path of the Unit Test Executable
+For the *complete example* you will get the following output, in colour if your console is supporting them:
 
-When working with test data, it's useful to know the location of the test executable. The most reliable way to obtain this information is by calling the `unitTestExecutablePath()` method, which returns the absolute path to the unit test executable. You can use this as a base to locate test data that you have prepared in the binary directory of the test. This ensures that your tests can access the required data files without any issues, regardless of the working directory.
+```none
+===[ Running 2 test suites with 4 tests ]===
+Start Time: Tue Apr 25 10:09:11 2023
+Filter: no filter set
+Suite: Basic OK!      
+  Test: Magic OK!      
+  Test: NameSetAndGet OK!      
+  Test: IsNamePalindrome FAILED!  
+[1]: ~/erbsland-unittest-example/unittest/src/BasicTest.hpp:57: REQUIRE(exampleLib.isNamePalindrome())
+Suite: Context OK!      
+  Test: NameSetAndGet FAILED!  
+[2]: ~/erbsland-unittest-example/unittest/src/ContextTest.hpp:52: REQUIRE_FALSE(exampleLib.getNameLength() == expectedSize)
+[1]: ~/erbsland-unittest-example/unittest/src/ContextTest.hpp:63: WITH_CONTEXT(setAndVerifyName_error("Lisa"))
+ExampleLib:
+    getName() = "Lisa"
+    getNameLength() = 4
 
-# Command Line Options for the Unit Test Executable
+===[ ERROR SUMMARY ]===
+Error 1 - Basic / IsNamePalindrome FAILED!
+[1]: ~/erbsland-unittest-example/unittest/src/BasicTest.hpp:57: REQUIRE(exampleLib.isNamePalindrome())
+Error 2 - Context / NameSetAndGet FAILED!
+[2]: ~/erbsland-unittest-example/unittest/src/ContextTest.hpp:52: REQUIRE_FALSE(exampleLib.getNameLength() == expectedSize)
+[1]: ~/erbsland-unittest-example/unittest/src/ContextTest.hpp:63: WITH_CONTEXT(setAndVerifyName_error("Lisa"))
+===[ ERROR | 2 errors while running the tests. ]===
+```
 
-The unit test executable supports the following command-line arguments:
+No worries about all the errors, the example library and unit test produce these intentionally do demonstrate the various features.
 
-- `-h` / `--help`: Display help information.
-- `-v` / `--verbose`: Display verbose messages, including skipped tests.
-- `-e`: Stop at the first error.
-- `-l` / `--list`: List all test suites and tests without running them.
-- `-c` / `--no-color`: Disable colorized output and status updates.
-- `-s` / `--no-summary`: Do not list the first three errors at the end of the test run.
+## Get Command Line Help
 
-- `name:<name>`: Run only tests with the specified test or class name (case-sensitive).
-- `+name:<name>`: Include tests with the specified test or class name, even if they are optional.
-- `-name:<name>`: Exclude tests with the specified test or class name.
+To get a list with all command line options available for the test suite, use the `-h` or `--help` option:
 
-- `target:<target>`: Run only tests for the specified target.
-- `+target:<target>`: Include tests for the specified target, even if they are optional.
-- `-target:<target>`: Exclude tests for the specified target.
+```bash
+./unittest/unittest --help
+```
 
-- `tag:<tag>`: Run only tests with the specified tags.
-- `+tag:<tag>`: Include tests with the specified tags, even if they are optional.
-- `-tag:<tag>`: Exclude tests with the specified tags.
+```none
+Erbsland Unit Test Help:
+  -h/--help ......... Display this help
+  -v/--verbose ...... Display verbose messages. Skipped tests.
+  -e ................ Stop at the first error.
+  -l/--list ......... List all suites and tests. Do not run any test.
+  -c/--no-color ..... Do not colorize the output and disable status updates.
+  -s/--no-summary ... Do not list the first three errors at the end of the run.
+  name:<name> ....... Exclusively run tests with the specified test or class name (case sensitive).
+  +name:<name> ...... Run tests with the specified test or class name, even optional ones.
+  -name:<name> ...... Skip tests with the specified test or class name.
+  target:<target> ... Exclusively run tests for the specified target.
+  +target:<target> .. Run tests with for the specified target, even optional ones.
+  -target:<target> .. Skip tests with for the specified target.
+  tag:<tag> ......... Exclusively run tests with the specified tags.
+  +tag:<tag> ........ Run tests with the specified tags, even optional ones.
+  -tag:<tag> ........ Skip tests with the specified tags.
 
-By default, all tests that are not marked with `SKIP_BY_DEFAULT()` are enabled. You can individually add (`+`) or remove (`-`) tests from this initial set using the options above.
+By default all tests that are not marked with `SKIP_BY_DEFAULT()` are enabled.
+You can individually add `+` or remove `-` tests from this initial set.
 
-When specifying one or more options like `<opt>:<tag>`, only tests with the given tags are enabled. Further `+/-` options will modify this set.
+If you specify one or more options like `<opt>:<tag>`, only tests with 
+are enabled, and further `+/-` options will change this set.
 
-The processing order of the options is `<opt>`, `+<opt>`, `-<opt>` and does not depend on their order on the command line. Therefore, the `-` options always have the highest priority and will skip the specified tests regardless of any other options.
+The processing order of the options is <opt>, +<opt>, -<opt> and does not depend
+on the order how they are specified on the command line. Therefore `-` always have
+the highest priority and will skip these tests no mather what was specified otherwise.
+```
+
+## List all Tests, Tags and Targets
+
+To get an overview of all tests, tags and targets that are compiled in a test suite, use the `-l` or `--list` option.
+
+```bash
+./unittest/unittest --list
+```
+
+The *complete example* produces this result:
+
+```none
+===[ List all test suites and tests ]===
+Suite: Basic <ExampleLib>
+  Test: Magic <getMagicWord>
+  Test: NameSetAndGet <getName, getNameLength, setName>
+  Test: IsNamePalindrome <isNamePalindrome, setName>
+Suite: Context <ExampleLib>
+  Test: NameSetAndGet <getName, getNameLength, setName>
+Suite: Long <ExampleLib>
+  Test: (IsNamePalindromeBruteForce) [long-test] <isNamePalindrome, setName>
+Done!
+```
+
+The names directly after the colon are the **names** of the test suites and functions. The identifiers in the angle brackets (`<>`) are **targets** and the identifiers in the square brackets (`[]`) are **tags**. If the name of a suite or test is in round brackets (`()`) it means that it is skipped by default.
+
+## Filtering Tests, Select the Tests you Like to Run
+
+If you look at this list, you see that the test `IsNamePalindromeBruteForce` is skipped by default and the tag `long-test` indicates why. So, lets start only the test with the tag `long-test`:
+
+```bash
+./unittest/unittest tag:long-test
+```
+
+```none
+===[ Running 1 test suites with 1 tests ]===
+Start Time: Tue Apr 25 10:48:11 2023
+Filter: 
+  Tags: only use 'long-test' 
+Suite: Long OK!      
+Testing name 0: baaaaa                      
+Testing name 1000000: phxeca                
+Testing name 2000000: dpujea                
+Testing name 3000000: rwroga                
+(...)
+Testing name 293000000: vylery              
+Testing name 294000000: jgjjty              
+Testing name 295000000: xngovy              
+Testing name 296000000: lvdtxy              
+Testing name 297000000: zcbyzy              
+  Test: IsNamePalindromeBruteForce OK!      
+Total Test Duration: 85.1 seconds
+===[ SUCCESS | Successfully run all tests without errors. ]===
+```
+
+This is indeed a long-running test (only when compiled for debugging).
+
+# What's Next?
+
+-   If you not already did, have a look at the full [example](https://github.com/erbsland-dev/erbsland-unittest-example) that demonstrates most of the basic features of the unit test.
+    👉 [UnitTest Example](https://github.com/erbsland-dev/erbsland-unittest-example) 👈
+-   For more details about the unit testing system, have a look into the [documentation](https://github.com/erbsland-dev/erbsland-unittest/wiki/Documentation):
+
+    📚 [Documentation](https://github.com/erbsland-dev/erbsland-unittest/wiki/Documentation) 📚

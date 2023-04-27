@@ -3,6 +3,7 @@
 - Minimalistic
 - Modern
 - Secure
+- Scalable
 
 # Dependency-Free
 
@@ -27,3 +28,8 @@ Our unit test system is written in modern C++ (up to C++17) but also works with 
 # Secure
 
 Unit tests are often run automatically on build servers. Our unit test system is designed conservatively with security in mind, ensuring a minimal attack surface. The dependency-free architecture makes it easy to verify all execution paths, provided there are no serious flaws in the C++ standard library being used.
+
+# Scalable
+
+Sometimes one single test is needed, and sometimes your unit test has thousands of tests that have to be organized into a structure and annotated with metadata. Our unit test system is flexible enough to be useful from minimal up to large and complex testing projects.
+
