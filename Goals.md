@@ -1,9 +1,12 @@
-- Dependency-Free
-- User-Friendly
-- Minimalistic
-- Modern
-- Secure
-- Scalable
+
+<!-- TOC -->
+* [Dependency-Free](#dependency-free)
+* [User-Friendly](#user-friendly)
+* [Minimalistic](#minimalistic)
+* [Modern](#modern)
+* [Secure](#secure)
+* [Scalable](#scalable)
+<!-- TOC -->
 
 # Dependency-Free
 

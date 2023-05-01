@@ -1,11 +1,52 @@
 
+<!-- TOC -->
+* [Structure and Naming](#structure-and-naming)
+  * [Structure](#structure)
+  * [Project, Test Module, Test Suites, Test Block and Tests](#project-test-module-test-suites-test-block-and-tests)
+  * [Naming](#naming)
+  * [Split Declaration and Implementation](#split-declaration-and-implementation)
+  * [Further Inheritance](#further-inheritance)
+  * [Helper Functions](#helper-functions)
+  * [Instance Variables](#instance-variables)
+* [The `erbsland::unittest::UnitTest` Class](#the-erbslandunittestunittest-class)
+  * [The `additionalErrorMessages()` Function](#the-additionalerrormessages-function)
+  * [The `setUp()` and `tearDown()` Methods](#the-setup-and-teardown-methods)
+  * [The `runWithContext()` Method](#the-runwithcontext-method)
+  * [The `consoleWriteLine()` Method](#the-consolewriteline-method)
+  * [The `unitTestExecutablePath()` Method](#the-unittestexecutablepath-method)
+* [CMake Integration](#cmake-integration)
+  * [Configuring the Root CMake File](#configuring-the-root-cmake-file)
+  * [Configuring the Unit Test Project](#configuring-the-unit-test-project)
+  * [Utilizing the `erbsland_unittest` Function](#utilizing-the-erbslandunittest-function)
+    * [How to Use](#how-to-use)
+    * [Example](#example)
+* [Macros](#macros)
+  * [Macros for Tests](#macros-for-tests)
+  * [Macros for Meta Data](#macros-for-meta-data)
+  * [Helper Macros](#helper-macros)
+  * [The `REQUIRE(expression)` Macro](#the-requireexpression-macro)
+  * [The `REQUIRE_FALSE(expression)` Macro](#the-requirefalseexpression-macro)
+  * [The `REQUIRE_THROWS(expression)` Macro](#the-requirethrowsexpression-macro)
+  * [The `REQUIRE_THROWS_AS(<exception class>, expression)` Macro](#the-requirethrowsasexception-class-expression-macro)
+  * [The `REQUIRE_NOTHROW(expression)` Macro](#the-requirenothrowexpression-macro)
+  * [The `CHECK_...` Macros](#the-check-macros)
+  * [The `WITH_CONTEXT(expression)` Macro](#the-withcontextexpression-macro)
+  * [Add Tags with `TAGS(...)`](#add-tags-with-tags)
+    * [Add Targets with `TESTED_TARGETS(...)`](#add-targets-with-testedtargets)
+    * [Skip Tests by Default with `SKIP_BY_DEFAULT()`](#skip-tests-by-default-with-skipbydefault)
+    * [Combine `TAGS(...)`, `TESTED_TARGETS(...)` and `SKIP_BY_DEFAULT()`](#combine-tags-testedtargets-and-skipbydefault)
+  * [The Macro `SOURCE_LOCATION()`](#the-macro-sourcelocation)
+  * [The Macro `ERBSLAND_UNITTEST_MAIN()`](#the-macro-erbslandunittestmain)
+* [Command Line Options for the Unit Test Executable](#command-line-options-for-the-unit-test-executable)
+<!-- TOC -->
+
 # Structure and Naming
 
 ## Structure
 
 We recommend the following project structure for small unit tests with 1-50 test suites:
 
-```
+```none
 unittest-project
     ├── <required libraries>
     ├── <tested app/lib> 
@@ -298,6 +339,96 @@ If you are searching for problems in your tests, or like to provide status infor
 ## The `unitTestExecutablePath()` Method
 
 If you work with test data that is stored along the unit test executable, you can call this method to get the path of the currently running unittest.
+
+# CMake Integration
+
+*Erbsland UnitTest* offers a straightforward CMake integration, enabling you to create unit tests with minimal additional effort. We suggest using the following directory structure for your CMake project:
+
+```none
+unittest-project
+    ├── <required libraries>
+    ├── <tested app/lib> 
+    │   ├── src (...)
+    │   └── CMakeLists.txt
+    ├── erbsland-unittest
+    ├── unittest 
+    │   ├── src
+    │   │   ├── main.cpp
+    │   │   ├── <Suite1>Test.hpp    
+    │   │   ├── <Suite2>Test.hpp    
+    │   │   └── (...)    
+    │   ├── data                  # Test data
+    │   │   └── (...)        
+    │   └── CMakeLists.txt        # Unit test CMake configuration
+    └── CMakeLists.txt            # Root CMake configuration
+```
+
+## Configuring the Root CMake File
+
+The root CMake file consolidates the tested application or library, its dependencies, the *Erbsland UnitTest* library, and the actual unittest into a single project.
+
+```CMake
+cmake_minimum_required(VERSION 3.20)
+project(ExampleUnitTest)
+add_subdirectory(erbsland-unittest)
+add_subdirectory(example-lib)
+add_subdirectory(unittest)
+```
+
+In this root CMake file, simply include the configurations from the subdirectories of all necessary components. The order in which you add them is crucial. First, add the Erbsland UnitTest library, followed by the dependencies for the application or library you're testing, then your application or library itself, and finally, your unit test project.
+
+## Configuring the Unit Test Project
+
+A typical unit test configuration for a small project appears as follows:
+
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(unittest)
+add_executable(unittest
+        src/main.cpp
+        src/BasicTest.hpp
+        src/ContextTest.hpp
+        src/LongTest.hpp)
+target_compile_features(unittest PRIVATE cxx_std_17)
+target_link_libraries(unittest PRIVATE erbsland-unittest-example-lib)
+target_include_directories(unittest PRIVATE ../example-lib/src)
+erbsland_unittest(TARGET unittest)
+```
+
+Start by adding a new executable to the project using `add_executable`, specifying the target name `unittest` and all source files.
+
+Then, include the necessary `target_link_libraries` and `target_include_directories` commands to access and link the unit test to the tested application. Depending on the complexity of the application or library being tested, this step may require more detailed configuration.
+
+Finally, invoke `erbsland_unittest` with the `TARGET` parameter set to the name of your unit test executable, which in this example is `unittest`.
+
+The `erbsland_unittest` call performs several tasks for you: it first adds the required include directories and links your unit test with the Erbsland UnitTest library. It then integrates the metadata script into the project, automatically generating all necessary structures to register your test suites, test functions, and added metadata.
+
+## Utilizing the `erbsland_unittest` Function
+
+The `erbsland_unittest` function streamlines your unit test project configuration by accomplishing various tasks. It adds necessary include directories, links the unit test with the Erbsland UnitTest library, and integrates the metadata script to automatically generate essential structures for registering test suites, test functions, and added metadata.
+
+### How to Use
+
+```cmake
+erbsland_unittest(
+    TARGET <target_name>
+    [PRECOMPILE_HEADERS]
+    [NO_LINK_SETTINGS]
+    [COPY_TEST_DATA <relative test data path>])
+```
+- `TARGET`: (required) Sets the target name for your unit test executable.
+- `PRECOMPILE_HEADERS`: (optional) Activates precompiled headers for the unit test.
+- `NO_LINK_SETTINGS`: (optional) Deactivates automatic linking of the unit test, useful if you prefer manual linking or if the Erbsland UnitTest library is already part of another linked library.
+- `COPY_TEST_DATA`: (optional) Defines a path to test data, relative to the calling `CMakeLists.txt` file, which will be copied to the build directory. Use `unitTestExecutablePath()` in your unit test to locate the data when running unit tests from the build directory.
+
+### Example
+
+The example below configures the `unittest` target and specifies that all test data from the `data` directory (refer to the example structure above) should be copied to the build directory.
+
+```cmake
+erbsland_unittest(TARGET unittest COPY_TEST_DATA "data")
+```
+
 
 # Macros
 
